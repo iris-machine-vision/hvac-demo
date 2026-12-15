@@ -38,17 +38,17 @@ header .wrap {min-height:72px}
 .primary .lucide {width:18px}
 header .actions {gap:22px}
 main {padding:28px 0 42px}
-h1 {font-size:30px;line-height:1.25;font-weight:650}
-h2 {font-size:20px;font-weight:650}
-.heading {margin-bottom:20px}
-.updated {color:var(--muted);font-size:14px;gap:8px}
+h1,h2 {font-size:20px;font-weight:650}
+.updated {justify-self:end;margin-right:var(--inset);color:var(--muted);font-size:14px;gap:8px}
 .updated:before {content:'';background:#12a07b;width:8px;height:8px;border-radius:50%}
 .updated.stale:before {background:#d48a27}
 .icon {height:38px;width:38px;background:transparent;border-color:transparent}
 .icon .lucide {width:17px;height:17px}
 .panel,dialog {border:1px solid var(--line);border-radius:8px;background:white;box-shadow:0 3px 9px #233f5105,0 1px 2px #233f5106}
-.thermostat {display:grid;grid-template-columns:40% 1fr;align-items:center;padding:30px 0}
-.dial {position:relative;width:min(344px,95%);aspect-ratio:344/302;margin:auto;text-align:center;user-select:none;container-type:inline-size}
+.panel {--inset:30px;padding:22px var(--inset) 18px}
+.thermostat {display:grid;grid-template-columns:40% 1fr;align-items:center;row-gap:6px;padding-inline:0}
+.thermostat h1 {margin-left:var(--inset)}
+.dial {position:relative;width:min(316px,95%);aspect-ratio:344/302;margin:auto;text-align:center;user-select:none;container-type:inline-size}
 .gauge {display:block;width:100%;height:100%;overflow:visible;touch-action:none;cursor:pointer}
 .arc {stroke-width:12;fill:none;stroke-linecap:round}
 #ticks {stroke:#cbd9dc;stroke-width:2;stroke-linecap:round}
@@ -67,7 +67,7 @@ h2 {font-size:20px;font-weight:650}
 .steps button {height:46px;width:46px;border-radius:50%;box-shadow:0 2px 4px #1c46580b}
 .steps .lucide {width:24px;height:24px}
 @container(max-width:300px){.degrees{font-size:48px}.degrees small{font-size:20px}.steps button{height:40px;width:40px}}
-.settings {border-left:1px solid var(--line);padding:0 7%;min-width:0}
+.settings {border-left:1px solid var(--line);padding:0 var(--inset) 0 7%;min-width:0}
 .room {gap:14px}
 .roomIcon {background:var(--mint);color:var(--accent);width:46px;height:46px;display:grid;place-items:center;border-radius:50%}
 .roomIcon .lucide {width:25px;height:25px}
@@ -108,9 +108,9 @@ button[role=switch][aria-checked=true]:before {transform:translateX(22px)}
 #extFeedback,#extWarning {font-size:14px;color:#a43116;overflow-wrap:anywhere}
 #extWarning {margin-top:10px}
 #extSummary {font-size:14px;color:var(--muted);overflow-wrap:anywhere}
-.modeField {border-top:1px solid var(--line);padding-top:20px;margin:22px 0}
-#modes {display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:9px}
-#modes button {flex-flow:column;height:76px;font-size:14px;font-weight:550;gap:7px;min-width:0;padding:0;color:#455f6b}
+.modeField {border-top:1px solid var(--line);padding-top:14px;margin:14px 0}
+#modes {display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:7px}
+#modes button {flex-flow:column;height:68px;font-size:14px;font-weight:550;gap:5px;min-width:0;padding:0;color:#455f6b}
 #modes .lucide {width:23px;height:23px}
 #modes [aria-pressed=true] {color:var(--accent);background:var(--mint);border-color:var(--accent);box-shadow:inset 0 0 0 .5px var(--accent)}
 .selectors {display:grid;grid-template-columns:1fr 1fr;gap:20px}
@@ -120,7 +120,7 @@ button[role=switch][aria-checked=true]:before {transform:translateX(22px)}
 select,input {width:100%;height:46px;padding:0 12px;font-size:16px;font-weight:500;color:var(--ink)}
 select {appearance:none;padding:0 34px 0 44px}
 #notice {background:#fff5e4;border:1px solid #f1ce98;padding:12px 16px;color:#784212;font-size:14px;margin:14px 0;border-radius:6px}
-.history {margin-top:20px;padding:22px 30px 18px}
+.history {margin-top:20px}
 .ranges {padding:3px;background:var(--soft);border-radius:7px;display:flex}
 .ranges button {background:none;border-color:transparent;color:var(--muted);height:32px;width:48px;font-size:14px}
 .ranges [aria-pressed=true] {color:var(--accent);background:white;border-color:var(--line);box-shadow:0 1px 3px #002f3310}
@@ -152,25 +152,27 @@ form input {margin-top:5px}
 #deviceError[data-fault=false] {color:var(--accent)}
 #gauge[aria-disabled=true] {cursor:default;touch-action:auto}
 #source.live {color:var(--accent)}
-@media(max-width:600px){.history{padding:16px 12px;margin-top:14px}.ranges button{width:34px;height:30px;font-size:13px}.history h2{font-size:16px}.legend{gap:6px 10px;font-size:12px}.legend span{gap:4px}.legend span:before{width:14px}}
+@media(max-width:600px){.panel{--inset:12px;padding-block:16px}.history{margin-top:14px}.ranges button{width:34px;height:30px;font-size:13px}h1,.history h2{font-size:16px}.legend{gap:6px 10px;font-size:12px}.legend span{gap:4px}.legend span:before{width:14px}}
 @media(max-width:370px){.history .between{flex-wrap:wrap;gap:6px}}
-@media(max-width:950px){.settings{padding:0 5%}.thermostat{grid-template-columns:38% 1fr}.wrap{width:94%}#modes{gap:5px}}
+@media(max-width:950px){.settings{padding-left:5%}.thermostat{grid-template-columns:38% 1fr}.wrap{width:94%}#modes{gap:5px}}
 @media(max-width:790px){
-  .thermostat{display:block;padding:20px 0 24px}.settings{border:0;margin-top:22px}
-  .wrap{width:min(94%,600px)}.heading{margin-bottom:14px}h1{font-size:24px}main{padding:20px 0}
+  .thermostat{grid-template-columns:auto 1fr;row-gap:14px}
+  .dial,.settings{grid-column:1/-1}.settings{border:0;padding:0 var(--inset)}
+  .wrap{width:min(94%,600px)}main{padding:20px 0}
   header .wrap{min-height:64px}.brand{font-size:19px}.brand svg{width:30px}.source{max-width:160px}
   header .actions{gap:12px}.primary{padding:0 12px}.updated{font-size:12px;gap:5px}
 }
 @media(max-width:530px){
   .wrap{width:92%}.brand{gap:5px;font-size:17px}header .primary{width:40px;height:40px;padding:0}header .primary span{display:none}
-  .source{font-size:13px;max-width:110px}.source .lucide{width:16px}h1{font-size:21px}
-  .heading{flex-wrap:wrap;gap:6px}.heading .updated{margin-left:auto}#deviceInfo{width:32px;height:32px}
+  .source{font-size:13px;max-width:110px}.source .lucide{width:16px}
+  .updated{height:36px;gap:4px}.updated .icon{width:32px;height:32px}
   .selectors{gap:10px}select{padding:0 25px 0 10px}
   .select .lucide:first-child{display:none}.select .lucide:last-child{right:7px}
   #modes{grid-template-columns:repeat(3,1fr);gap:7px}#modes button{height:54px;flex-direction:row;font-size:13px;gap:5px}
-  #modes .lucide{width:18px}.modeField{margin:16px 0;padding-top:14px}.updated .icon{width:26px}
+  #modes .lucide{width:18px}
 }
-@media(max-width:385px){.updated:before,.source .lucide{display:none}.source{max-width:80px}h1{font-size:18px}.updated{font-size:11px}}
+@media(max-width:385px){.updated:before,.source .lucide{display:none}.source{max-width:80px}.updated{font-size:11px}}
+@media(max-width:350px){.updated{grid-column:1/-1}.thermostat{row-gap:6px}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -195,16 +197,14 @@ form input {margin-top:5px}
   </div>
 </header>
 <main class="wrap">
-  <div class="row between heading">
-    <h1>Climate control</h1>
+  <div id="notice" role="status" hidden></div>
+  <section class="thermostat panel" aria-labelledby="climateHeading">
+    <h1 id="climateHeading">Climate control</h1>
     <div class="row updated" id="freshness">
       <span id="updated">Updated just now</span>
       <button id="refresh" class="icon" aria-label="Refresh readings" title="Refresh readings"><i data-lucide="refresh-cw"></i></button>
       <button id="deviceInfo" class="icon" aria-label="Device information" title="Device information" aria-haspopup="dialog" aria-controls="details"><i data-lucide="info"></i></button>
     </div>
-  </div>
-  <div id="notice" role="status" hidden></div>
-  <section class="thermostat panel" aria-label="Thermostat">
     <div class="dial">
       <svg class="gauge" viewBox="0 0 344 302" id="gauge" role="slider" tabindex="0" aria-label="Set temperature" aria-valuemin="16" aria-valuemax="30">
         <defs><linearGradient id="ramp" x1="0" x2="1" y1="1" y2="0"><stop stop-color="#41d3c1"/><stop offset="1" stop-color="#00877f"/></linearGradient></defs>
