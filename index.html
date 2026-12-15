@@ -49,7 +49,8 @@ h1,h2 {font-size:20px;font-weight:650}
 .thermostat {display:grid;grid-template-columns:40% 1fr;align-items:center;row-gap:6px;padding-inline:0}
 .thermostat h1 {margin-left:var(--inset)}
 .dial {position:relative;width:min(316px,95%);aspect-ratio:344/302;margin:auto;text-align:center;user-select:none;container-type:inline-size}
-.gauge {display:block;width:100%;height:100%;overflow:visible;touch-action:none;cursor:pointer}
+.gauge {display:block;width:100%;height:100%;overflow:visible;pointer-events:none;touch-action:none}
+#gauge[aria-disabled=false] #dialTarget {pointer-events:stroke;cursor:pointer}
 .arc {stroke-width:12;fill:none;stroke-linecap:round}
 #ticks {stroke:#cbd9dc;stroke-width:2;stroke-linecap:round}
 #knob {filter:drop-shadow(0 2px 3px #003a3950)}
@@ -67,6 +68,7 @@ h1,h2 {font-size:20px;font-weight:650}
 .steps button {height:46px;width:46px;border-radius:50%;box-shadow:0 2px 4px #1c46580b}
 .steps .lucide {width:24px;height:24px}
 @container(max-width:300px){.degrees{font-size:48px}.degrees small{font-size:20px}.steps button{height:40px;width:40px}}
+@container(max-width:280px){.dialText{top:20%}}
 .settings {border-left:1px solid var(--line);padding:0 var(--inset) 0 7%;min-width:0}
 .room {gap:14px}
 .roomIcon {background:var(--mint);color:var(--accent);width:46px;height:46px;display:grid;place-items:center;border-radius:50%}
@@ -150,13 +152,13 @@ form input {margin-top:5px}
 #details dd {margin:0;font-weight:600;text-align:right;overflow-wrap:anywhere}
 #deviceError[data-fault=true] {color:#a43116}
 #deviceError[data-fault=false] {color:var(--accent)}
-#gauge[aria-disabled=true] {cursor:default;touch-action:auto}
 #source.live {color:var(--accent)}
 @media(max-width:600px){.panel{--inset:12px;padding-block:16px}.history{margin-top:14px}.ranges button{width:34px;height:30px;font-size:13px}h1,.history h2{font-size:16px}.legend{gap:6px 10px;font-size:12px}.legend span{gap:4px}.legend span:before{width:14px}}
 @media(max-width:370px){.history .between{flex-wrap:wrap;gap:6px}}
 @media(max-width:950px){.settings{padding-left:5%}.thermostat{grid-template-columns:38% 1fr}.wrap{width:94%}#modes{gap:5px}}
 @media(max-width:790px){
   .thermostat{grid-template-columns:auto 1fr;row-gap:14px}
+  .dial{width:min(316px,100% - 48px)}
   .dial,.settings{grid-column:1/-1}.settings{border:0;padding:0 var(--inset)}
   .wrap{width:min(94%,600px)}main{padding:20px 0}
   header .wrap{min-height:64px}.brand{font-size:19px}.brand svg{width:30px}.source{max-width:160px}
@@ -212,6 +214,7 @@ form input {margin-top:5px}
         <path id="progress" class="arc" stroke="url(#ramp)"/>
         <path id="ticks"/>
         <circle id="knob" r="12" stroke="#008e85" stroke-width="5" fill="white"/>
+        <path id="dialTarget" fill="none" stroke="transparent" stroke-width="30" stroke-linecap="round"/>
       </svg>
       <div class="dialText">
         <div class="label">Set temperature</div>
@@ -550,7 +553,10 @@ const historyChart = new Chart(byId('chart'),{
     }}},
     scales:{
       x:{type:'linear',border:{display:false},grid:{display:false},ticks:{callback:clock,maxRotation:0,maxTicksLimit:8,color:'#607887',padding:7}},
-      y:{grace:'10%',border:{display:false},grid:{color:'#e4ecee'},ticks:{maxTicksLimit:6,callback:value=>value+'\u00b0',color:'#607887',padding:8}}
+      y:{grace:'10%',border:{display:false},grid:{color:'#e4ecee'},ticks:{
+        maxTicksLimit:6,color:'#607887',padding:8,
+        callback(value,index,ticks){return Chart.Ticks.formatters.numeric.call(this,value,index,ticks)+'\u00b0'}
+      }}
     }
   }
 });
@@ -604,7 +610,7 @@ function point(fraction, radius) {
   return [172 + radius * Math.cos(angle), 168 + radius * Math.sin(angle)];
 }
 const arc = fraction => `M${point(0,150)} A150 150 0 ${fraction > 2/3 ? 1 : 0} 1 ${point(fraction,150)}`;
-byId('track').setAttribute('d',arc(1));
+for (const id of ['track','dialTarget']) byId(id).setAttribute('d',arc(1));
 byId('ticks').setAttribute('d',Array.from({length:57},(_,index) =>
   `M${point(index/56,132)} L${point(index/56,index%4 ? 127 : 121)}`).join(' '));
 
@@ -967,11 +973,6 @@ function preview(event) {
 }
 gauge.onpointerdown = event => {
   if (event.button || !event.isPrimary || gauge.getAttribute('aria-disabled') === 'true') return;
-  const bounds = gauge.getBoundingClientRect();
-  const horizontal = (event.clientX-bounds.left)*344/bounds.width-172;
-  const vertical = (event.clientY-bounds.top)*302/bounds.height-168;
-  const radius = Math.hypot(horizontal,vertical);
-  if (radius < 112 || radius > 170 || vertical > Math.abs(horizontal)) return;
   dragging = true;
   gauge.setPointerCapture(event.pointerId);
   preview(event);
