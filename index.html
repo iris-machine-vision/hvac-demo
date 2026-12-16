@@ -53,10 +53,15 @@ h1,h2 {font-size:20px;font-weight:650}
 #gauge[aria-disabled=false] #dialTarget {pointer-events:stroke;cursor:pointer}
 .arc {stroke-width:12;fill:none;stroke-linecap:round}
 #ticks {stroke:#cbd9dc;stroke-width:2;stroke-linecap:round}
+#dialBand {stroke:var(--target);fill:none;stroke-width:5;stroke-linecap:round}
+#dialBand[data-active=false] {stroke:#788f98}
+#dialLimits {font-size:14px;font-weight:600;color:var(--muted)}
+.dialText:has(#dialLimits:not([hidden])) {top:21%}
 #knob {filter:drop-shadow(0 2px 3px #003a3950)}
 .dialText {position:absolute;inset:27% 0 auto;pointer-events:none}
 .label,label {color:var(--muted);font-size:14px;font-weight:550}
 .degrees {font-size:62px;font-weight:600;line-height:1.26;display:flex;justify-content:center;align-items:flex-start}
+.dialText:has(#dialLimits:not([hidden])) .degrees {line-height:1.1}
 .degrees small {font-size:25px;margin-top:12px;font-weight:500}
 .activity {justify-content:center;width:fit-content;margin:5px auto 0;padding:4px 16px;border-radius:22px;background:#edf2f4;color:#435b68;font-weight:700;gap:8px;font-size:22px;line-height:1.35}
 .activity .lucide {width:1.1em;height:1.1em;stroke-width:2.2}
@@ -68,35 +73,51 @@ h1,h2 {font-size:20px;font-weight:650}
 .steps button {height:46px;width:46px;border-radius:50%;box-shadow:0 2px 4px #1c46580b}
 .steps .lucide {width:24px;height:24px}
 @container(max-width:300px){.degrees{font-size:48px}.degrees small{font-size:20px}.steps button{height:40px;width:40px}}
-@container(max-width:280px){.dialText{top:20%}}
+@container(max-width:280px){.dialText{top:20%}.dialText:has(#dialLimits:not([hidden])){top:16%}#dialLimits{font-size:12px}}
+@container(max-width:250px){.activity{font-size:16px}.degrees{font-size:43px}.degrees small{margin-top:6px}}
 .settings {border-left:1px solid var(--line);padding:0 var(--inset) 0 7%;min-width:0}
-.room {gap:14px}
-.roomIcon {background:var(--mint);color:var(--accent);width:46px;height:46px;display:grid;place-items:center;border-radius:50%}
-.roomIcon .lucide {width:25px;height:25px}
-#room,#extTemperature {font-size:30px;line-height:1.2;font-weight:650}
+.temperatures {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:12px;--button-size:46px;--icon-size:36px}
+.temperatures .row {gap:10px}
+.temperatures .label {font-size:13px}
+.readingIcon {background:var(--mint);color:var(--accent);width:var(--icon-size);aspect-ratio:1;flex:none;display:grid;place-items:center;border-radius:50%}
+.room .readingIcon {margin-inline:calc((var(--button-size) - var(--icon-size)) / 2)}
+.readingIcon .lucide {width:22px;height:22px}
+.external .readingIcon {background:#f1ecfc;color:#6350ab}
+.virtual .readingIcon {background:#fff1df;color:#b75c12}
+.readingSettings {flex:none;flex-direction:column;gap:0;width:var(--button-size);height:calc(var(--icon-size) + 22px);padding:0;color:var(--muted)}
+.readingSettings>.lucide {width:20px;height:20px;margin:-3px 0 -2px;stroke-width:2.5}
+#room,#extTemperature,#autoValue {font-size:30px;line-height:1.2;font-weight:650;white-space:nowrap}
 #room {color:var(--room)}
-.temperatures {display:grid;grid-template-columns:auto auto auto;align-items:center;gap:12px}
-.external {gap:6px}
 .external[data-enabled=true] #extTemperature {color:#6350ab}
-#extSettings {border-color:var(--line);width:34px;height:34px;flex:none}
-.temperatures .power {justify-self:end}
+.virtual[data-active=true] #autoValue {color:#b75c12}
+#autoDialog {width:min(348px,94%)}
+.bandPicker {display:grid;grid-template-columns:1fr 54px;border:1px solid var(--line);border-radius:7px;background:var(--soft)}
+#autoBand {grid-row:span 2;display:grid;place-content:center;text-align:center;border-radius:6px 0 0 6px}
+#bandValue {font-size:30px;font-weight:650;color:var(--accent)}
+.bandPicker button {height:44px;border:0;border-left:1px solid var(--line);border-radius:0 6px 0 0}
+.bandPicker button:last-child {border-radius:0 0 6px 0;border-top:1px solid var(--line)}
+.bandActions {display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:14px}
 .settings {container-type:inline-size}
-@container(max-width:495px){
-  .temperatures .roomIcon {display:none}
-  .temperatures .label {font-size:13px}
-  .temperatures {gap:6px}
-  #room,#extTemperature {font-size:25px}
+@container(max-width:580px){
+  .temperatures {gap:9px;--button-size:44px;--icon-size:32px}
+  .temperatures .row {gap:5px}
+  .readingIcon .lucide {width:19px;height:19px}
+  #room,#extTemperature,#autoValue {font-size:25px}
 }
-@container(max-width:390px){
-  .temperatures {grid-template-columns:1fr 1fr;gap:12px 6px}
-  .temperatures .power {grid-column:1/-1;justify-self:stretch;justify-content:space-between}
-  .external {justify-content:space-between;gap:2px}
-  #room,#extTemperature {font-size:22px}
-  .temperatures .label {font-size:12px}
+@container(max-width:535px){
+  #room,#extTemperature,#autoValue {font-size:22px}
 }
-@container(max-width:280px){.temperatures{grid-template-columns:46% 1fr}#extSettings{width:30px;height:32px}}
-@container(max-width:238px){.temperatures{grid-template-columns:1fr}}
-.power {gap:10px;font-size:15px;font-weight:600}
+@container (min-width:450px) and (max-width:535px){
+  .temperatures {--icon-size:28px}
+  .temperatures .row {position:relative;padding-top:23px;gap:4px}
+  .temperatures .label {position:absolute;top:0;left:0}
+  .readingIcon .lucide {width:17px;height:17px}
+}
+@container(width < 450px){
+  .temperatures {grid-template-columns:1fr;gap:12px}
+  .temperatures .row {gap:12px;min-height:54px}
+}
+.power {gap:10px;font-size:15px;font-weight:600;color:var(--ink);margin-left:12px;white-space:nowrap}
 button[role=switch] {background:#87999e;width:50px;height:28px;border:none;border-radius:20px;padding:4px;justify-content:flex-start}
 button[role=switch][aria-checked=false]:hover {background:#71868d}
 button[role=switch]:before {content:'';width:20px;height:20px;background:white;border-radius:50%;box-shadow:0 1px 3px #1235;transition:transform .2s}
@@ -153,6 +174,8 @@ form input {margin-top:5px}
 #deviceError[data-fault=true] {color:#a43116}
 #deviceError[data-fault=false] {color:var(--accent)}
 #source.live {color:var(--accent)}
+.source small {flex:none;font-size:12px;color:var(--muted);white-space:nowrap}
+@media(max-width:790px){.source:has(small){flex-direction:column;gap:0}.source:has(small) .lucide{display:none}.source span{max-width:100%}}
 @media(max-width:600px){.panel{--inset:12px;padding-block:16px}.history{margin-top:14px}.ranges button{width:34px;height:30px;font-size:13px}h1,.history h2{font-size:16px}.legend{gap:6px 10px;font-size:12px}.legend span{gap:4px}.legend span:before{width:14px}}
 @media(max-width:370px){.history .between{flex-wrap:wrap;gap:6px}}
 @media(max-width:950px){.settings{padding-left:5%}.thermostat{grid-template-columns:38% 1fr}.wrap{width:94%}#modes{gap:5px}}
@@ -163,6 +186,10 @@ form input {margin-top:5px}
   .wrap{width:min(94%,600px)}main{padding:20px 0}
   header .wrap{min-height:64px}.brand{font-size:19px}.brand svg{width:30px}.source{max-width:160px}
   header .actions{gap:12px}.primary{padding:0 12px}.updated{font-size:12px;gap:5px}
+}
+@media(max-width:565px){
+  .updated{grid-column:1/-1;justify-self:stretch;margin-left:var(--inset)}
+  .power{margin-left:auto;font-size:13px;gap:6px}
 }
 @media(max-width:530px){
   .wrap{width:92%}.brand{gap:5px;font-size:17px}header .primary{width:40px;height:40px;padding:0}header .primary span{display:none}
@@ -206,6 +233,7 @@ form input {margin-top:5px}
       <span id="updated">Updated just now</span>
       <button id="refresh" class="icon" aria-label="Refresh readings" title="Refresh readings"><i data-lucide="refresh-cw"></i></button>
       <button id="deviceInfo" class="icon" aria-label="Device information" title="Device information" aria-haspopup="dialog" aria-controls="details"><i data-lucide="info"></i></button>
+      <div class="row power">Power<button role="switch" aria-label="Power" id="power"></button></div>
     </div>
     <div class="dial">
       <svg class="gauge" viewBox="0 0 344 302" id="gauge" role="slider" tabindex="0" aria-label="Set temperature" aria-valuemin="16" aria-valuemax="30">
@@ -213,12 +241,14 @@ form input {margin-top:5px}
         <path id="track" class="arc" stroke="#e5edef"/>
         <path id="progress" class="arc" stroke="url(#ramp)"/>
         <path id="ticks"/>
+        <path id="dialBand"/>
         <circle id="knob" r="12" stroke="#008e85" stroke-width="5" fill="white"/>
         <path id="dialTarget" fill="none" stroke="transparent" stroke-width="30" stroke-linecap="round"/>
       </svg>
       <div class="dialText">
         <div class="label">Set temperature</div>
         <div class="degrees"><span id="setpoint"></span><small>&deg;C</small></div>
+        <div id="dialLimits" hidden></div>
         <div class="activity row" id="activity" role="status"></div>
       </div>
       <div class="row steps">
@@ -229,14 +259,23 @@ form input {margin-top:5px}
     <div class="settings">
       <div class="temperatures">
         <div class="row room">
-          <div class="roomIcon"><i data-lucide="thermometer"></i></div>
+          <div class="readingIcon" aria-hidden="true"><i data-lucide="thermometer"></i></div>
           <div><div class="label">Room temperature</div><div id="room"></div></div>
         </div>
         <div class="row external" id="extIndicator">
+          <button id="extSettings" class="readingSettings" aria-label="External temperature settings" title="External temperature settings" aria-haspopup="dialog" aria-controls="extDialog">
+            <span class="readingIcon" aria-hidden="true"><i data-lucide="thermometer-sun"></i></span>
+            <i data-lucide="ellipsis" aria-hidden="true"></i>
+          </button>
           <div><div class="label">Ext temperature</div><div id="extTemperature"></div></div>
-          <button id="extSettings" class="icon" aria-label="External temperature settings" title="External temperature settings" aria-haspopup="dialog" aria-controls="extDialog"><i data-lucide="ellipsis"></i></button>
         </div>
-        <div class="row power">Power<button role="switch" aria-label="Power" id="power"></button></div>
+        <div class="row virtual" id="autoIndicator">
+          <button id="autoSettings" class="readingSettings" aria-label="Virtual auto settings" title="Virtual auto settings" aria-haspopup="dialog" aria-controls="autoDialog">
+            <span class="readingIcon" aria-hidden="true"><i data-lucide="refresh-cw"></i></span>
+            <i data-lucide="ellipsis" aria-hidden="true"></i>
+          </button>
+          <div><div class="label">Virtual auto</div><div id="autoValue"></div></div>
+        </div>
       </div>
       <p id="extWarning" role="status" hidden></p>
       <div class="modeField">
@@ -258,11 +297,31 @@ form input {margin-top:5px}
         <button value="6" aria-pressed="false">6h</button>
       </div>
     </div>
-    <div class="legend"><span id="roomLegend">Room</span><span id="extLegend" hidden>External</span><span class="target">Setpoint</span><span class="band">Cooling</span><span class="band heat">Heating</span></div>
-    <div class="plot"><canvas id="chart" role="img" aria-label="Room temperature, external temperature and setpoint in degrees Celsius over time"></canvas></div>
+    <div class="legend"><span id="roomLegend">Room</span><span id="extLegend" hidden>External</span><span class="target" id="targetLegend">Setpoint</span><span class="band">Cooling</span><span class="band heat">Heating</span></div>
+    <div class="plot"><canvas id="chart" role="img" aria-label="Room temperature, external temperature and setpoint or virtual auto limits in degrees Celsius over time"></canvas></div>
     <p id="storageNote" hidden>Storage unavailable. Readings are kept in this tab only.</p>
   </section>
 </main>
+<dialog id="autoDialog" aria-labelledby="autoTitle">
+  <form id="autoForm" method="dialog">
+    <div class="row between">
+      <h2 id="autoTitle">Virtual auto</h2>
+      <button class="icon" type="button" id="autoClose" aria-label="Close" title="Close"><i data-lucide="x"></i></button>
+    </div>
+    <div class="bandPicker">
+      <div id="autoBand" role="spinbutton" tabindex="0" autofocus aria-labelledby="bandLabel" aria-valuemin="0" aria-valuemax="4">
+        <span class="label" id="bandLabel">Temperature band</span>
+        <span id="bandValue"></span>
+      </div>
+      <button type="button" id="bandUp" title="Increase band" aria-label="Increase band"><i data-lucide="chevron-up"></i></button>
+      <button type="button" id="bandDown" title="Decrease band" aria-label="Decrease band"><i data-lucide="chevron-down"></i></button>
+    </div>
+    <div class="bandActions">
+      <button type="button" id="autoCancel">Cancel</button>
+      <button type="submit" id="autoOK" class="primary">OK</button>
+    </div>
+  </form>
+</dialog>
 <dialog id="extDialog" aria-labelledby="extTitle">
   <form id="extForm">
     <div class="row between">
@@ -311,8 +370,8 @@ form input {margin-top:5px}
       <h2 id="loginTitle">Connect gateway</h2>
       <button id="cancel" class="icon" type="button" title="Close" aria-label="Close"><i data-lucide="x"></i></button>
     </div>
-    <label>Electric Imp agent ID<input id="agentId" type="text" required maxlength="128" pattern="[a-zA-Z0-9_\-]+" spellcheck="false" autocapitalize="none" autocomplete="off"></label>
-    <label>CoolPlug sensor name<input id="sensor" required maxlength="64" value="hvac" spellcheck="false" autocapitalize="none" autocomplete="off"></label>
+    <label>URL<input id="gatewayUrl" type="url" required spellcheck="false" autocapitalize="none" autocomplete="off"></label>
+    <label>Sensor name<input id="sensor" required maxlength="64" value="hvac" spellcheck="false" autocapitalize="none" autocomplete="off"></label>
     <label>Username<input id="username" required maxlength="32" value="hvac_demo" autocapitalize="none" autocomplete="username"></label>
     <label>Password<input id="password" type="password" required minlength="8" maxlength="32" autocomplete="current-password"></label>
     <p role="alert" id="loginError" hidden></p>
@@ -335,7 +394,7 @@ const speeds = {auto:'Auto',vlow:'Very low',low:'Low',medium:'Medium',high:'High
 const swings = {auto:'Auto',vertical:'Vertical','03':'03','45':'45','60':'60',horizontal:'Horizontal',off:'Off',no:'None'};
 const minimum = 16, maximum = 30, step = 0.5;
 const clamp = value => Math.max(minimum, Math.min(maximum, value));
-const demo = {temperature:24.6,temperature_setpoint:22,enabled:true,mode:'cool',status:'cool',speed:'auto',swing:'auto',connected:true};
+const demo = {temperature:24.6,temperature_setpoint:22,enabled:true,mode:'cool',status:'cool',speed:'auto',swing:'auto',connected:true,auto:false,band:0};
 const deviceModels = new Map([[24,'HITACHI']]);
 const demoDevice = {type:24,serial:'0012ABCD',version_fw:105};
 const defaults = {enabled:false,mode:'fixed',fixed:22,offset:0,sensor:''};
@@ -345,6 +404,62 @@ let applyingExternal = false;
 const extDialog = byId('extDialog');
 let draft;
 const degrees = value => value.toFixed(1) + '\u00b0C';
+const bandLabel = value => value ? `\u00b1${degrees(value)}` : 'Off';
+const activeBand = reading => reading.auto && reading.mode === 'auto' ? reading.band : 0;
+const autoDialog = byId('autoDialog');
+const autoBand = byId('autoBand');
+const maxBand = 4;
+let draftBand = null;
+function renderBand() {
+  const band = draftBand ?? state.band;
+  const disabled = byId('autoSettings').disabled;
+  const label = Number.isFinite(band) ? bandLabel(band) : '--';
+  byId('bandValue').textContent = label;
+  autoBand.setAttribute('aria-valuenow',band ?? 0);
+  autoBand.setAttribute('aria-valuemax',Math.max(maxBand,band ?? 0));
+  autoBand.setAttribute('aria-valuetext',label);
+  autoBand.setAttribute('aria-disabled',disabled);
+  byId('bandUp').disabled = disabled || band >= maxBand;
+  byId('bandDown').disabled = disabled || band <= 0;
+  byId('autoOK').disabled = disabled;
+}
+function selectBand(value) {
+  if (byId('autoSettings').disabled) return;
+  draftBand = Math.min(maxBand,Math.max(0,value));
+  renderBand();
+}
+byId('autoSettings').onclick = () => {
+  draftBand = null;
+  renderBand();
+  autoDialog.showModal();
+};
+byId('autoClose').onclick = byId('autoCancel').onclick = () => autoDialog.close();
+autoDialog.onkeydown = event => {
+  if (event.key === 'Escape') {
+    event.preventDefault();
+    autoDialog.close();
+  }
+};
+byId('bandUp').onclick = () => selectBand((draftBand ?? state.band) + step);
+byId('bandDown').onclick = () => selectBand((draftBand ?? state.band) - step);
+autoBand.onkeydown = event => {
+  const actions = {ArrowUp:'bandUp',ArrowDown:'bandDown',Enter:'autoOK'};
+  if (Object.hasOwn(actions,event.key)) byId(actions[event.key]).click();
+  else if (event.key === 'Home') selectBand(0);
+  else if (event.key === 'End') selectBand(maxBand);
+  else return;
+  event.preventDefault();
+};
+byId('autoForm').onsubmit = event => {
+  event.preventDefault();
+  if (byId('autoSettings').disabled) return;
+  autoDialog.close();
+  if (draftBand === null || draftBand === state.band) return;
+  if (gateway) return refresh('band',draftBand);
+  demo.auto = draftBand > 0;
+  demo.band = draftBand;
+  simulate(true);
+};
 function externalValue(config,room,sensor) {
   if (!config.enabled) return config.sensor ? sensor : null;
   const base = config.mode === 'sensor' ? sensor : room;
@@ -368,8 +483,8 @@ function renderExternalForm() {
   byId('extValueLabel').textContent = fixed ? 'Fixed value' : sensor ? 'Sensor offset' : 'Room offset';
   byId('extValue').value = (!fixed && value > 0 ? '+' : '') + degrees(value);
   byId('extSummary').textContent = !draft.enabled ? 'Room control (0). Sensor monitoring optional.' :
-    fixed ? `CoolPlug input: ${degrees(value)}` : sensor ? 'CoolPlug input: sensor temperature + offset' :
-    `CoolPlug input: ${degrees(state.temperature + value)}`;
+    fixed ? `External input: ${degrees(value)}` : sensor ? 'External input: sensor temperature + offset' :
+    `External input: ${degrees(state.temperature + value)}`;
   byId('extFeedback').hidden = true;
 }
 byId('extSettings').onclick = () => {
@@ -413,7 +528,7 @@ async function updateExternal(client,config,reading,apply) {
     await client.write('temperature_ext',value);
   } else if (!apply && Number.isFinite(reading.temperature_ext) &&
              Math.abs(reading.temperature_ext - (config.enabled ? value : 0)) > 0.05) {
-    warning = `CoolPlug reported ${degrees(reading.temperature_ext)} for the external input.`;
+    warning = `The sensor reported ${degrees(reading.temperature_ext)} for the external input.`;
   }
   if (client !== gateway) return;
   extValue = value;
@@ -504,11 +619,12 @@ function restoreHistory(key) {
 function record(force = false) {
   const latest = samples.at(-1);
   const status = state.enabled ? state.status : 'off';
+  const band = activeBand(state);
   if (!force && latest && lastRead-latest.time < samplePeriod && status === latest.status &&
-      state.mode === latest.mode && latest.target === state.temperature_setpoint &&
+      state.mode === latest.mode && latest.target === state.temperature_setpoint && band === (latest.band || 0) &&
       !!latest.override === external.enabled && Number.isFinite(latest.ext) === Number.isFinite(extValue)) return;
   samples.push({time:force ? Date.now() : lastRead,room:state.temperature,target:state.temperature_setpoint,
-    ext:extValue,override:external.enabled,status,mode:state.mode});
+    ext:extValue,override:external.enabled,status,mode:state.mode,band});
   samples = samples.filter(sample => lastRead-sample.time < 6*hour).slice(-720);
   if (historyKey) {
     try {localStorage.setItem(historyKey,JSON.stringify(samples))}
@@ -541,7 +657,7 @@ const historyChart = new Chart(byId('chart'),{
   data:{datasets:[
     {label:'Room',borderColor:'#009b90',borderWidth:2.5,segment:traceStyle(false)},
     {label:'External',borderColor:'#6350ab',borderWidth:2.5,segment:traceStyle(true)},
-    {label:'Setpoint',borderColor:'#e48333',borderDash:[7,5],borderWidth:2,stepped:'before'}
+    ...['Setpoint','Lower limit','Upper limit'].map(label => ({label,borderColor:'#e48333',borderDash:[7,5],borderWidth:2,stepped:'before'}))
   ]},
   options:{
     animation:false,maintainAspectRatio:false,interaction:{mode:'index',axis:'x',intersect:false},
@@ -563,15 +679,20 @@ const historyChart = new Chart(byId('chart'),{
 function drawHistory() {
   const end = Date.now();
   const start = end-hours*hour;
-  const visible = samples.filter(sample => sample.time >= start);
+  const visible = samples.filter(sample => sample.time >= start).map(sample => {
+    if (!Number.isFinite(sample.band) || sample.band <= 0) return sample;
+    return {...sample,lower:sample.target-sample.band,upper:sample.target+sample.band,target:null};
+  });
+  const hasLimits = visible.some(sample => sample.lower != null);
+  byId('targetLegend').textContent = !hasLimits ? 'Setpoint' : visible.some(sample => sample.target != null) ? 'Setpoint / limits' : 'Auto limits';
   byId('extLegend').hidden = !visible.some(sample => Number.isFinite(sample.ext));
   byId('extLegend').classList.toggle('dotted',!external.enabled);
   byId('roomLegend').classList.toggle('dotted',external.enabled);
   historyChart.options.scales.x.min = start;
   historyChart.options.scales.x.max = end;
-  for (const [index,field] of ['room','ext','target'].entries()) {
+  for (const [index,field] of ['room','ext','target','lower','upper'].entries()) {
     const dataset = historyChart.data.datasets[index];
-    dataset.pointRadius = field === 'ext' ? context => {
+    dataset.pointRadius = field !== 'room' ? context => {
       const points = context.dataset.data;
       return points[context.dataIndex-1]?.y == null || points[context.dataIndex+1]?.y == null ? 3 : 0;
     } : visible.length < 3 ? 3 : 0;
@@ -615,28 +736,48 @@ byId('ticks').setAttribute('d',Array.from({length:57},(_,index) =>
   `M${point(index/56,132)} L${point(index/56,index%4 ? 127 : 121)}`).join(' '));
 
 function renderDial(value, locked) {
-  const fraction = (clamp(value) - minimum)/(maximum - minimum);
+  const positionFor = temperature => (clamp(temperature) - minimum)/(maximum - minimum);
+  const fraction = positionFor(value);
   const [left,top] = point(fraction,150);
+  const band = state.band || 0;
+  const limits = byId('dialLimits');
+  const marker = byId('dialBand');
+  limits.hidden = !band;
+  marker.setAttribute('visibility',band ? 'visible' : 'hidden');
+  if (band) {
+    const lower = positionFor(value-band);
+    const upper = positionFor(value+band);
+    const cap = position => `M${point(position,139)} L${point(position,161)}`;
+    marker.setAttribute('d',`M${point(lower,150)} A150 150 0 ${upper-lower > 2/3 ? 1 : 0} 1 ${point(upper,150)} ${cap(lower)} ${cap(upper)}`);
+    marker.dataset.active = activeBand(state) > 0;
+    limits.textContent = `${(value-band).toFixed(1)}\u2013${degrees(value+band)}`;
+  }
   byId('progress').setAttribute('d',arc(fraction));
   byId('knob').setAttribute('cx',left);
   byId('knob').setAttribute('cy',top);
   byId('setpoint').textContent = value.toFixed(1);
   gauge.setAttribute('aria-valuenow',value);
-  gauge.setAttribute('aria-valuetext',`${value} degrees Celsius`);
+  gauge.setAttribute('aria-valuetext',band ? `${degrees(value)}, virtual auto limits ${limits.textContent}` : `${value} degrees Celsius`);
   gauge.setAttribute('aria-disabled',locked);
   byId('minus').disabled = locked || value <= minimum;
   byId('plus').disabled = locked || value >= maximum;
 }
 function render() {
-  const blocked = pending || stale || !state.connected;
+  const blocked = pending || stale || !state.connected || !!gateway?.readOnly;
   const locked = !state.enabled || blocked;
   byId('power').disabled = blocked;
   byId('refresh').disabled = pending;
   byId('deviceInfo').disabled = pending;
   if (!dragging || locked) renderDial(state.temperature_setpoint,locked);
   byId('room').textContent = degrees(state.temperature);
-  byId('extSettings').disabled = pending;
-  byId('extApply').disabled = pending;
+  const supported = Number.isFinite(state.band);
+  byId('autoSettings').disabled = blocked || !supported;
+  if (autoDialog.open) renderBand();
+  byId('autoSettings').title = supported ? 'Virtual auto settings' : 'Virtual auto unavailable';
+  byId('autoValue').textContent = supported ? bandLabel(state.band) : '--';
+  byId('autoIndicator').dataset.active = activeBand(state) > 0;
+  byId('extSettings').disabled = pending || gateway?.readOnly;
+  byId('extApply').disabled = pending || gateway?.readOnly;
   byId('extIndicator').dataset.enabled = external.enabled;
   byId('extTemperature').textContent = Number.isFinite(extValue) ? degrees(extValue) : external.enabled || external.sensor ? '--' : 'Off';
   byId('power').setAttribute('aria-checked',state.enabled);
@@ -679,18 +820,19 @@ function simulate(force = false) {
     externalWarning(failure.message);
   }
   const delta = (external.enabled && extValue !== null ? extValue : demo.temperature) - demo.temperature_setpoint;
-  const cool = ['cool','auto','dry'].includes(demo.mode) && delta > 0.1;
-  const heat = ['heat','auto','aux'].includes(demo.mode) && delta < -0.1;
+  const threshold = activeBand(demo) || 0.1;
+  const cool = ['cool','auto','dry'].includes(demo.mode) && delta > threshold;
+  const heat = ['heat','auto','aux'].includes(demo.mode) && delta < -threshold;
   demo.status = !demo.enabled ? 'idle' : cool ? 'cool' : heat ? 'heat' : 'idle';
   lastRead = now;
   record(force);
   updateTime();
   render();
 }
-function gatewayClient(agent,sensor,username,password) {
-  const base = `https://agent.electricimp.com/${agent}`;
+function gatewayClient(base,sensor,username,password) {
   const controller = new AbortController();
   let token, renewAt = 0;
+  let scopes = ['read'];
   let denied = false;
   async function send(route,method,body,auth) {
     const headers = {};
@@ -701,16 +843,17 @@ function gatewayClient(agent,sensor,username,password) {
       signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])
     });
   }
-  async function authenticate() {
+  async function authenticate(requested = scopes) {
     const response = await send(`/account/authenticate?username=${encodeURIComponent(username)}`,'POST',{
-      password,scopes:['read','write'],expiry:300
+      password,scopes:requested,expiry:300
     });
     if (!response.ok) {
       denied = [401,403,404].includes(response.status);
-      throw new Error(`Login failed (${response.status}). Check the agent ID, account and permissions.`);
+      throw new Error(`Login failed (${response.status}). Check the URL, account and permissions.`);
     }
     const login = await response.json();
     if (!login.access_token || !(login.expires_in > 0)) throw new Error('Invalid login response.');
+    scopes = requested;
     token = login.access_token;
     renewAt = Date.now() + Math.max(1,login.expires_in-30)*1000;
   }
@@ -744,12 +887,19 @@ function gatewayClient(agent,sensor,username,password) {
     return values;
   }
   return {
-    sensor,key:`demandflex:v1:${agent}:${sensor}`,
+    sensor,key:`demandflex:v1:${base}:${sensor}`,
     close() {controller.abort();password = token = ''},
     get denied() {return denied},
+    get readOnly() {return !scopes.includes('write')},
     async verify() {
+      await authenticate();
+      const response = await send('/account','GET',undefined,token);
+      if (!response.ok) throw new Error(`Cannot check account permissions (${response.status}).`);
+      const accounts = await response.json();
+      const granted = accounts[username]?.scopes;
+      if (Array.isArray(granted) && granted.includes('write')) await authenticate(['read','write']);
       const config = await request('','GET');
-      if (config.model !== 'coolplug') throw new Error('The selected sensor is not a CoolPlug.');
+      if (config.model !== 'coolplug') throw new Error('The selected sensor is not supported.');
     },
     details() {return readWithFault(['type','serial','version_fw','enabled'])},
     async temperature(name) {
@@ -758,18 +908,29 @@ function gatewayClient(agent,sensor,username,password) {
       return result.value;
     },
     async read() {
-      const values = await readWithFault([...Object.keys(demo),'temperature_ext']);
-      if (values.connected === false) throw new Error('CoolPlug is disconnected from the HVAC unit.');
+      const values = await readWithFault(['temperature','temperature_setpoint','enabled','mode','status','speed','swing','connected',
+        'temperature_ext','temperature_offset','override']);
+      if (typeof values.override === 'boolean' && Number.isFinite(values.temperature_offset) && values.temperature_offset >= 0) {
+        values.auto = values.override;
+        values.band = values.auto ? values.temperature_offset : 0;
+      }
+      if (values.connected === false) throw new Error('The sensor is disconnected from the HVAC unit.');
       if (values.connected !== true || typeof values.enabled !== 'boolean' ||
           !Number.isFinite(values.temperature) || !Number.isFinite(values.temperature_setpoint) ||
           !Object.hasOwn(modes,values.mode) || !['cool','heat','idle'].includes(values.status)) {
-        throw new Error('Incomplete CoolPlug readings. Check the sensor connection.');
+        throw new Error('Incomplete readings. Check the sensor connection.');
       }
       if (!Object.hasOwn(speeds,values.speed)) values.speed = null;
       if (!Object.hasOwn(swings,values.swing)) values.swing = null;
       return values;
     },
+    async setBand(band,current) {
+      if (band && !current.auto) await this.write('override',true);
+      if (band !== current.temperature_offset) await this.write('temperature_offset',band);
+      if (!band && current.auto) await this.write('override',false);
+    },
     async write(property,value) {
+      if (this.readOnly) throw new Error('This account is read only.');
       const result = await request(`/set?property=${encodeURIComponent(property)}`,'PUT',value);
       if (result !== true) throw new Error('The gateway did not confirm the command.');
     }
@@ -796,7 +957,7 @@ byId('deviceInfo').onclick = async () => {
   if (pending || dragging) return;
   const client = gateway;
   const message = byId('detailsMessage');
-  byId('detailsSource').textContent = client ? `CoolPlug: ${client.sensor}` : 'Demo mode (simulated)';
+  byId('detailsSource').textContent = client ? `Sensor name: ${client.sensor}` : 'Demo mode (simulated)';
   byId('detailsValues').hidden = true;
   message.textContent = 'Reading device...';
   message.hidden = false;
@@ -823,6 +984,10 @@ function notice(message) {
 }
 function showReading(reading,force = false) {
   state = reading;
+  if (gateway?.readOnly) {
+    extValue = Number.isFinite(reading.temperature_ext) && reading.temperature_ext !== 0 ? reading.temperature_ext : null;
+    external.enabled = extValue !== null;
+  }
   stale = false;
   lastRead = Date.now();
   record(force);
@@ -838,6 +1003,7 @@ function switchSource(client,reading) {
     external = {...defaults,enabled:true,fixed:extValue};
   }
   extDialog.close();
+  autoDialog.close();
   gateway = client;
   pending = stale = dragging = false;
   const action = client ? 'Disconnect' : 'Connect gateway';
@@ -848,6 +1014,7 @@ function switchSource(client,reading) {
   byId('source').innerHTML = icon(client ? 'radio' : 'flask-conical') + '<span></span>';
   byId('source').classList.toggle('live',!!client);
   byId('source').lastChild.textContent = client ? `Live: ${client.sensor}` : 'Demo mode';
+  if (client?.readOnly) byId('source').insertAdjacentHTML('beforeend','<small>Read only</small>');
   lucide.createIcons();
   samples = restoreHistory(client?.key || '');
   if (client) showReading(reading);
@@ -881,12 +1048,20 @@ byId('credentials').onsubmit = async event => {
   if (connecting) return;
   const sensor = byId('sensor').value.trim();
   const error = byId('loginError');
+  const url = new URL(byId('gatewayUrl').value.trim());
+  if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash ||
+      !/^\/[a-zA-Z0-9_-]+\/?$/.test(url.pathname)) {
+    error.textContent = 'Enter the full HTTPS URL including the gateway ID.';
+    error.hidden = false;
+    return;
+  }
   if (!sensor || sensor === '.' || sensor === '..') {
     error.textContent = 'Enter a sensor name.';
     error.hidden = false;
     return;
   }
-  const client = gatewayClient(byId('agentId').value,sensor,byId('username').value,byId('password').value);
+  const base = url.origin + url.pathname.replace(/\/$/,'');
+  const client = gatewayClient(base,sensor,byId('username').value,byId('password').value);
   connecting = client;
   byId('password').value = '';
   byId('signIn').disabled = true;
@@ -917,11 +1092,12 @@ async function refresh(property,value) {
   render();
   updateTime();
   try {
-    if (property) await client.write(property,value);
+    if (property === 'band') await client.setBand(value,state);
+    else if (property) await client.write(property,value);
     const reading = await client.read();
     if (gateway !== client) return;
     try {
-      await updateExternal(client,external,reading,false);
+      if (!client.readOnly) await updateExternal(client,external,reading,false);
     } catch (failure) {
       if (gateway !== client || client.denied) throw failure;
       extValue = null;
@@ -929,7 +1105,8 @@ async function refresh(property,value) {
     }
     if (gateway !== client) return;
     showReading(reading);
-    if (property && reading[property] !== value) notice('Change not confirmed. Showing the last reported settings.');
+    const confirmed = property === 'band' ? reading.auto === (value > 0) && reading.temperature_offset === value : reading[property] === value;
+    if (property && !confirmed) notice('Change not confirmed. Showing the last reported settings.');
   } catch (failure) {
     if (gateway !== client) return;
     if (client.denied) {
