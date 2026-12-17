@@ -83,7 +83,7 @@ h1,h2 {font-size:20px;font-weight:650}
 .room .readingIcon {margin-inline:calc((var(--button-size) - var(--icon-size)) / 2)}
 .readingIcon .lucide {width:22px;height:22px}
 .external .readingIcon {background:#f1ecfc;color:#6350ab}
-.virtual .readingIcon {background:#fff1df;color:#b75c12}
+.virtual .readingIcon {color:#b75c12}
 .readingSettings {flex:none;flex-direction:column;gap:0;width:var(--button-size);height:calc(var(--icon-size) + 22px);padding:0;color:var(--muted)}
 .readingSettings>.lucide {width:20px;height:20px;margin:-3px 0 -2px;stroke-width:2.5}
 #room,#extTemperature,#autoValue {font-size:30px;line-height:1.2;font-weight:650;white-space:nowrap}
@@ -136,6 +136,7 @@ button[role=switch][aria-checked=true]:before {transform:translateX(22px)}
 #modes button {flex-flow:column;height:68px;font-size:14px;font-weight:550;gap:5px;min-width:0;padding:0;color:#455f6b}
 #modes .lucide {width:23px;height:23px}
 #modes [aria-pressed=true] {color:var(--accent);background:var(--mint);border-color:var(--accent);box-shadow:inset 0 0 0 .5px var(--accent)}
+.virtual .readingIcon, #modes .virtualAuto {background:#fff1df}
 .selectors {display:grid;grid-template-columns:1fr 1fr;gap:20px}
 .select {display:flex;align-items:center;position:relative;margin-top:8px}
 .select .lucide {position:absolute;left:14px;pointer-events:none;color:var(--muted)}
@@ -783,6 +784,7 @@ function render() {
   byId('power').setAttribute('aria-checked',state.enabled);
   for (const button of byId('modes').children) {
     button.setAttribute('aria-pressed',button.value === state.mode);
+    button.classList.toggle('virtualAuto',button.value === 'auto' && supported && state.band !== 0);
     button.disabled = locked;
   }
   for (const property of ['speed','swing']) {
