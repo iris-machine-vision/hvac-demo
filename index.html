@@ -537,7 +537,7 @@ async function updateExternal(client,config,reading,apply) {
 }
 byId('extForm').onsubmit = async event => {
   event.preventDefault();
-  if (pending || applyingExternal) return;
+  if (pending || applyingExternal || !state.connected) return;
   const client = gateway;
   draft.sensor = byId('extSensor').value.trim();
   try {
@@ -550,6 +550,7 @@ byId('extForm').onsubmit = async event => {
       byId('extApply').textContent = 'Applying...';
       const freshRoom = next.enabled && next.mode === 'relative';
       const reading = freshRoom ? await client.read() : state;
+      if (!reading.connected) return showReading(reading);
       await updateExternal(client,next,reading,true);
       if (gateway !== client) return;
       external = next;
@@ -738,7 +739,8 @@ byId('ticks').setAttribute('d',Array.from({length:57},(_,index) =>
 
 function renderDial(value, locked) {
   const positionFor = temperature => (clamp(temperature) - minimum)/(maximum - minimum);
-  const fraction = positionFor(value);
+  const available = Number.isFinite(value);
+  const fraction = available ? positionFor(value) : 0;
   const [left,top] = point(fraction,150);
   const band = state.band || 0;
   const limits = byId('dialLimits');
@@ -753,12 +755,14 @@ function renderDial(value, locked) {
     marker.dataset.active = activeBand(state) > 0;
     limits.textContent = `${(value-band).toFixed(1)}\u2013${degrees(value+band)}`;
   }
-  byId('progress').setAttribute('d',arc(fraction));
+  byId('progress').setAttribute('d',available ? arc(fraction) : '');
+  byId('knob').setAttribute('visibility',available ? 'visible' : 'hidden');
   byId('knob').setAttribute('cx',left);
   byId('knob').setAttribute('cy',top);
-  byId('setpoint').textContent = value.toFixed(1);
-  gauge.setAttribute('aria-valuenow',value);
-  gauge.setAttribute('aria-valuetext',band ? `${degrees(value)}, virtual auto limits ${limits.textContent}` : `${value} degrees Celsius`);
+  byId('setpoint').textContent = available ? value.toFixed(1) : '--';
+  if (available) gauge.setAttribute('aria-valuenow',value);
+  else gauge.removeAttribute('aria-valuenow');
+  gauge.setAttribute('aria-valuetext',!available ? 'Unavailable' : band ? `${degrees(value)}, virtual auto limits ${limits.textContent}` : `${value} degrees Celsius`);
   gauge.setAttribute('aria-disabled',locked);
   byId('minus').disabled = locked || value <= minimum;
   byId('plus').disabled = locked || value >= maximum;
@@ -770,18 +774,18 @@ function render() {
   byId('refresh').disabled = pending;
   byId('deviceInfo').disabled = pending;
   if (!dragging || locked) renderDial(state.temperature_setpoint,locked);
-  byId('room').textContent = degrees(state.temperature);
+  byId('room').textContent = state.connected ? degrees(state.temperature) : '--';
   const supported = Number.isFinite(state.band);
   byId('autoSettings').disabled = blocked || !supported;
   if (autoDialog.open) renderBand();
   byId('autoSettings').title = supported ? 'Virtual auto settings' : 'Virtual auto unavailable';
   byId('autoValue').textContent = supported ? bandLabel(state.band) : '--';
   byId('autoIndicator').dataset.active = activeBand(state) > 0;
-  byId('extSettings').disabled = pending || gateway?.readOnly;
-  byId('extApply').disabled = pending || gateway?.readOnly;
-  byId('extIndicator').dataset.enabled = external.enabled;
-  byId('extTemperature').textContent = Number.isFinite(extValue) ? degrees(extValue) : external.enabled || external.sensor ? '--' : 'Off';
-  byId('power').setAttribute('aria-checked',state.enabled);
+  byId('extSettings').disabled = blocked;
+  byId('extApply').disabled = blocked;
+  byId('extIndicator').dataset.enabled = state.connected && external.enabled;
+  byId('extTemperature').textContent = !state.connected ? '--' : Number.isFinite(extValue) ? degrees(extValue) : external.enabled || external.sensor ? '--' : 'Off';
+  byId('power').setAttribute('aria-checked',!!state.enabled);
   for (const button of byId('modes').children) {
     button.setAttribute('aria-pressed',button.value === state.mode);
     button.classList.toggle('virtualAuto',button.value === 'auto' && supported && state.band !== 0);
@@ -791,10 +795,10 @@ function render() {
     byId(property).value = state[property];
     byId(property).disabled = locked || state[property] == null;
   }
-  const active = stale || !state.connected ? 'offline' : !state.enabled ? 'off' : state.status;
+  const active = stale ? 'offline' : !state.connected ? 'disconnected' : !state.enabled ? 'off' : state.status;
   const [symbol,label] = {
     cool:['snowflake','Cooling'],heat:['sun','Heating'],
-    idle:['pause','Idle'],off:['power','Off'],offline:['wifi-off','Offline']
+    idle:['pause','Idle'],off:['power','Off'],offline:['wifi-off','Offline'],disconnected:['unplug','No AC']
   }[active];
   const activity = byId('activity');
   if (activity.dataset.status !== active) {
@@ -805,7 +809,7 @@ function render() {
 }
 function updateTime() {
   const age = Math.floor((Date.now()-lastRead)/1000);
-  byId('freshness').classList.toggle('stale',stale || !state.connected || age > 30);
+  byId('freshness').classList.toggle('stale',stale || age > 30);
   byId('updated').textContent = pending ? 'Updating...' : age < 3 ? 'Updated just now' : `Updated ${age < 60 ? age+'s' : Math.floor(age/60)+'m'} ago`;
 }
 function simulate(force = false) {
@@ -903,7 +907,7 @@ function gatewayClient(base,sensor,username,password) {
       const config = await request('','GET');
       if (config.model !== 'coolplug') throw new Error('The selected sensor is not supported.');
     },
-    details() {return readWithFault(['type','serial','version_fw','enabled'])},
+    details() {return readWithFault(['type','serial','version_fw','enabled','connected'])},
     async temperature(name) {
       const result = await request('/get?property=temperature','GET',undefined,name);
       if (result?.error || !Number.isFinite(result?.value)) throw new Error('Sensor temperature unavailable.');
@@ -912,11 +916,11 @@ function gatewayClient(base,sensor,username,password) {
     async read() {
       const values = await readWithFault(['temperature','temperature_setpoint','enabled','mode','status','speed','swing','connected',
         'temperature_ext','temperature_offset','override']);
+      if (values.connected === false) return {connected:false};
       if (typeof values.override === 'boolean' && Number.isFinite(values.temperature_offset) && values.temperature_offset >= 0) {
         values.auto = values.override;
         values.band = values.auto ? values.temperature_offset : 0;
       }
-      if (values.connected === false) throw new Error('The sensor is disconnected from the HVAC unit.');
       if (values.connected !== true || typeof values.enabled !== 'boolean' ||
           !Number.isFinite(values.temperature) || !Number.isFinite(values.temperature_setpoint) ||
           !Object.hasOwn(modes,values.mode) || !['cool','heat','idle'].includes(values.status)) {
@@ -938,7 +942,7 @@ function gatewayClient(base,sensor,username,password) {
     }
   };
 }
-function displayDevice({type,serial,version_fw,enabled,error}) {
+function displayDevice({type,serial,version_fw,enabled,error,connected}) {
   const missing = 'Unavailable';
   const validSerial = typeof serial === 'string' && /^[0-9a-f]{4,}$/i.test(serial);
   byId('deviceModel').textContent = type == null ? missing : deviceModels.get(type) ?? 'Unknown';
@@ -949,7 +953,7 @@ function displayDevice({type,serial,version_fw,enabled,error}) {
   const fault = byId('deviceError');
   const available = enabled === true && Number.isInteger(error);
   fault.dataset.fault = available ? String(error !== 0) : '';
-  fault.textContent = enabled === false ? 'Unit off' : !available ? missing : error === 0 ? 'OK (0)' : `Code ${error}`;
+  fault.textContent = connected === false ? 'AC disconnected' : enabled === false ? 'Unit off' : !available ? missing : error === 0 ? 'OK (0)' : `Code ${error}`;
   byId('detailsMessage').hidden = true;
   byId('detailsValues').hidden = false;
 }
@@ -986,12 +990,19 @@ function notice(message) {
 }
 function showReading(reading,force = false) {
   state = reading;
+  stale = false;
+  lastRead = Date.now();
+  if (!reading.connected) {
+    extDialog.close();
+    autoDialog.close();
+    externalWarning();
+    notice('CoolPlug connected. AC disconnected.');
+    return;
+  }
   if (gateway?.readOnly) {
     extValue = Number.isFinite(reading.temperature_ext) && reading.temperature_ext !== 0 ? reading.temperature_ext : null;
     external.enabled = extValue !== null;
   }
-  stale = false;
-  lastRead = Date.now();
   record(force);
   notice(reading.error ? `HVAC fault code: ${reading.error}` : '');
 }
@@ -1098,6 +1109,7 @@ async function refresh(property,value) {
     else if (property) await client.write(property,value);
     const reading = await client.read();
     if (gateway !== client) return;
+    if (!reading.connected) return showReading(reading);
     try {
       if (!client.readOnly) await updateExternal(client,external,reading,false);
     } catch (failure) {
