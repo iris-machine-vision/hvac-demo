@@ -590,7 +590,7 @@ const displayedTarget = () => requestedTarget?.value ?? state.temperature_setpoi
 let stale = false;
 let dragging = false;
 const gauge = byId('gauge');
-const hour = 3600000, samplePeriod = 30000;
+const hour = 3600000, samplePeriod = 30000, maxHistoryGap = 150000;
 let hours = 3;
 let historyKey = '';
 let samples = [];
@@ -653,7 +653,7 @@ const bands = {
     ctx.save();
     for (const [index,sample] of samples.entries()) {
       if (sample.status !== 'cool' && sample.status !== 'heat') continue;
-      const until = Math.min(samples[index+1]?.time ?? Date.now(),sample.time + samplePeriod*1.5);
+      const until = Math.min(samples[index+1]?.time ?? Date.now(),sample.time + maxHistoryGap);
       const left = Math.max(chartArea.left,scales.x.getPixelForValue(sample.time));
       const right = Math.min(chartArea.right,scales.x.getPixelForValue(until));
       if (right <= left) continue;
@@ -713,7 +713,7 @@ function drawHistory() {
     dataset.data = [];
     let previous;
     for (const sample of visible) {
-      if (previous && sample.time-previous.time > 2*samplePeriod) dataset.data.push({x:previous.time+1,y:null});
+      if (previous && sample.time-previous.time > maxHistoryGap) dataset.data.push({x:previous.time+1,y:null});
       dataset.data.push({x:sample.time,y:Number.isFinite(sample[field]) ? sample[field] : null,sample});
       previous = sample;
     }
