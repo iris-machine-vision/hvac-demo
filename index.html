@@ -858,7 +858,6 @@ function simulate(force = false) {
 function gatewayClient(base,sensor,username,password) {
   const controller = new AbortController();
   let token, renewAt = 0;
-  let faultRequest;
   let scopes = ['read'];
   let denied = false;
   async function send(route,method,body,auth) {
@@ -903,13 +902,9 @@ function gatewayClient(base,sensor,username,password) {
     if (!Array.isArray(results)) throw new Error('Invalid sensor response.');
     return Object.fromEntries(results.filter(item => 'value' in item && !item.error).map(item => [item.property,item.value]));
   }
-  function readFault() {
-    return faultRequest ??= properties(['error']).then(values => values.error).finally(() => {faultRequest = null});
-  }
   return {
     sensor,key:`demandflex:v1:${base}:${sensor}`,
     close() {controller.abort();password = token = ''},
-    readFault,
     get denied() {return denied},
     get readOnly() {return !scopes.includes('write')},
     async verify() {
@@ -922,15 +917,8 @@ function gatewayClient(base,sensor,username,password) {
       const config = await request('','GET');
       if (config.model !== 'coolplug') throw new Error('The selected sensor is not supported.');
     },
-    async details() {
-      const values = await properties(['type','serial','version_fw','enabled','connected']);
-      if (values.enabled === true && values.connected !== false) {
-        try {values.error = await readFault()}
-        catch (failure) {
-          if (denied || controller.signal.aborted) throw failure;
-        }
-      }
-      return values;
+    details() {
+      return properties(['type','serial','version_fw','enabled','connected','error']);
     },
     async temperature(name) {
       const result = await request('/get?property=temperature','GET',undefined,name);
@@ -939,7 +927,7 @@ function gatewayClient(base,sensor,username,password) {
     },
     async read() {
       const values = await properties(['temperature','temperature_setpoint','enabled','mode','status','speed','swing','connected',
-        'temperature_ext','temperature_offset','override']);
+        'temperature_ext','temperature_offset','override','error']);
       if (values.connected === false) return {connected:false};
       if (typeof values.override === 'boolean' && Number.isFinite(values.temperature_offset) && values.temperature_offset >= 0) {
         values.auto = values.override;
@@ -974,7 +962,7 @@ function displayDevice({type,serial,version_fw,enabled,error,connected}) {
   byId('deviceAddress').textContent = validSerial ? (parseInt(serial.slice(-4),16) % 0xF7) + 1 : missing;
   byId('deviceFirmware').textContent = version_fw ?? missing;
   const fault = byId('deviceError');
-  const available = enabled === true && Number.isInteger(error);
+  const available = enabled === true && connected !== false && Number.isInteger(error);
   fault.dataset.fault = available ? String(error !== 0) : '';
   fault.textContent = connected === false ? 'AC disconnected' : enabled === false ? 'Unit off' : !available ? missing : error === 0 ? 'OK (0)' : `Code ${error}`;
   byId('detailsMessage').hidden = true;
@@ -998,7 +986,7 @@ byId('deviceInfo').onclick = async () => {
     const values = await client.details();
     if (gateway !== client || !details.open) return;
     if (values.enabled === false || values.connected === false) faultCode = null;
-    else if (Number.isInteger(values.error)) faultCode = values.error;
+    else if (values.enabled === true && Number.isInteger(values.error)) faultCode = values.error;
     displayDevice({...values,error:values.error ?? faultCode});
   } catch (failure) {
     if (gateway === client) message.textContent = failure.message;
@@ -1014,17 +1002,12 @@ function notice(message) {
   byId('notice').textContent = message;
   byId('notice').hidden = !message;
 }
-async function updateDeviceFault(client,reading) {
-  const error = await client.readFault().catch(() => undefined);
-  if (gateway !== client || state !== reading || !Number.isInteger(error)) return;
-  faultCode = error;
-  renderDeviceFault();
-}
 function showReading(reading,force = false) {
   state = reading;
   stale = false;
   lastRead = Date.now();
   if (!reading.connected || !reading.enabled) faultCode = null;
+  else if (Number.isInteger(reading.error)) faultCode = reading.error;
   if (!reading.connected) {
     requestedTarget = null;
     extDialog.close();
@@ -1047,7 +1030,6 @@ function showReading(reading,force = false) {
   }
   record(force);
   notice(message);
-  if (gateway && reading.enabled) void updateDeviceFault(gateway,reading);
 }
 function switchSource(client,reading) {
   gateway?.close();
