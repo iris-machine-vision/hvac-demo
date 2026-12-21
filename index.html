@@ -865,7 +865,8 @@ function gatewayClient(base,sensor,username,password) {
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     if (auth) headers.auth = auth;
     return fetch(base+route,{
-      method,headers,body:JSON.stringify(body),redirect:'error',credentials:'omit',cache:'no-store',
+      method,headers,body:JSON.stringify(body),redirect:'error',credentials:'omit',
+      cache:method === 'POST' && route.endsWith('/gets') ? 'default' : 'no-store',
       signal:AbortSignal.any([controller.signal,AbortSignal.timeout(15000)])
     });
   }
