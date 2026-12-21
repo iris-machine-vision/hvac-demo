@@ -392,7 +392,7 @@ if (!window.lucide || !window.Chart) {
 }
 const modes = {cool:'snowflake',heat:'sun',auto:'refresh-cw',dry:'droplets',fan:'fan',aux:'flame'};
 const speeds = {auto:'Auto',vlow:'Very low',low:'Low',medium:'Medium',high:'High',top:'Top'};
-const swings = {auto:'Auto',vertical:'Vertical','03':'03','45':'45','60':'60',horizontal:'Horizontal',off:'Off',no:'None'};
+const swings = {auto:'Auto',vertical:'Vertical','30':'30','45':'45','60':'60',horizontal:'Horizontal',off:'Off',no:'None'};
 const minimum = 16, maximum = 30, step = 0.5;
 const clamp = value => Math.max(minimum, Math.min(maximum, value));
 const demo = {temperature:24.6,temperature_setpoint:22,enabled:true,mode:'cool',status:'cool',speed:'auto',swing:'auto',connected:true,auto:false,band:0};
@@ -461,6 +461,9 @@ byId('autoForm').onsubmit = event => {
   demo.band = draftBand;
   simulate(true);
 };
+function reportedExternal(value) {
+  return Number.isFinite(value) && Math.abs(value) > 0.1 ? value : null;
+}
 function externalValue(config,room,sensor) {
   if (!config.enabled) return config.sensor ? sensor : null;
   const base = config.mode === 'sensor' ? sensor : room;
@@ -527,7 +530,7 @@ async function updateExternal(client,config,reading,apply) {
   const value = externalValue(config,reading.temperature,sensor);
   if (config.enabled && (apply || config.mode !== 'fixed')) {
     await client.write('temperature_ext',value);
-  } else if (!apply && Number.isFinite(reading.temperature_ext) &&
+  } else if (!apply && (config.enabled || reportedExternal(reading.temperature_ext) !== null) && Number.isFinite(reading.temperature_ext) &&
              Math.abs(reading.temperature_ext - (config.enabled ? value : 0)) > 0.05) {
     warning = `The sensor reported ${degrees(reading.temperature_ext)} for the external input.`;
   }
@@ -581,6 +584,8 @@ let lastRead = Date.now();
 let lastTick = lastRead;
 let gateway = null;
 let pending = false;
+let requestedTarget = null;
+const displayedTarget = () => requestedTarget?.value ?? state.temperature_setpoint;
 let stale = false;
 let dragging = false;
 const gauge = byId('gauge');
@@ -611,6 +616,12 @@ function restoreHistory(key) {
   if (!key) return demoHistory();
   try {
     const records = JSON.parse(localStorage.getItem(key) || '[]');
+    for (const record of records) {
+      if (record.override && Number.isFinite(record.ext) && reportedExternal(record.ext) === null) {
+        record.ext = null;
+        record.override = false;
+      }
+    }
     return records.filter(record => Number.isFinite(record.time) && record.time <= Date.now() &&
       Number.isFinite(record.room) && Number.isFinite(record.target) && typeof record.mode === 'string' && typeof record.status === 'string').slice(-720);
   } catch {
@@ -773,7 +784,7 @@ function render() {
   byId('power').disabled = blocked;
   byId('refresh').disabled = pending;
   byId('deviceInfo').disabled = pending;
-  if (!dragging || locked) renderDial(state.temperature_setpoint,locked);
+  if (!dragging || locked) renderDial(displayedTarget(),locked);
   byId('room').textContent = state.connected ? degrees(state.temperature) : '--';
   const supported = Number.isFinite(state.band);
   byId('autoSettings').disabled = blocked || !supported;
@@ -993,6 +1004,7 @@ function showReading(reading,force = false) {
   stale = false;
   lastRead = Date.now();
   if (!reading.connected) {
+    requestedTarget = null;
     extDialog.close();
     autoDialog.close();
     externalWarning();
@@ -1000,19 +1012,27 @@ function showReading(reading,force = false) {
     return;
   }
   if (gateway?.readOnly) {
-    extValue = Number.isFinite(reading.temperature_ext) && reading.temperature_ext !== 0 ? reading.temperature_ext : null;
+    extValue = reportedExternal(reading.temperature_ext);
     external.enabled = extValue !== null;
   }
+  let message = '';
+  if (requestedTarget) {
+    if (reading.temperature_setpoint === requestedTarget.value) requestedTarget = null;
+    else if (lastRead >= requestedTarget.expires) {
+      requestedTarget = null;
+      message = 'Setpoint not confirmed. Showing the last reported setting.';
+    } else message = 'Waiting for setpoint confirmation.';
+  }
   record(force);
-  notice(reading.error ? `HVAC fault code: ${reading.error}` : '');
+  notice(reading.error ? `HVAC fault code: ${reading.error}` : message);
 }
 function switchSource(client,reading) {
   gateway?.close();
+  requestedTarget = null;
   external = {...defaults};
-  extValue = null;
+  extValue = client ? reportedExternal(reading.temperature_ext) : null;
   externalWarning();
-  if (client && Number.isFinite(reading.temperature_ext) && reading.temperature_ext !== 0) {
-    extValue = reading.temperature_ext;
+  if (extValue !== null) {
     external = {...defaults,enabled:true,fixed:extValue};
   }
   extDialog.close();
@@ -1101,6 +1121,8 @@ async function refresh(property,value) {
   if (pending || dragging) return;
   const client = gateway;
   if (!client) return simulate();
+  const settingTarget = property === 'temperature_setpoint';
+  if (settingTarget) requestedTarget = {value,expires:Date.now()+30000};
   pending = true;
   render();
   updateTime();
@@ -1120,9 +1142,10 @@ async function refresh(property,value) {
     if (gateway !== client) return;
     showReading(reading);
     const confirmed = property === 'band' ? reading.auto === (value > 0) && reading.temperature_offset === value : reading[property] === value;
-    if (property && !confirmed) notice('Change not confirmed. Showing the last reported settings.');
+    if (property && !settingTarget && !confirmed) notice('Change not confirmed. Showing the last reported settings.');
   } catch (failure) {
     if (gateway !== client) return;
+    requestedTarget = null;
     if (client.denied) {
       switchSource(null);
       notice(`${failure.message} Returned to demo mode.`);
@@ -1139,18 +1162,19 @@ async function refresh(property,value) {
   }
 }
 function change(property,value) {
-  if (pending || stale || state[property] === value) return render();
+  const current = property === 'temperature_setpoint' ? displayedTarget() : state[property];
+  if (pending || stale || current === value) return render();
   if (gateway) return refresh(property,value);
   demo[property] = value;
   simulate();
 }
 const setTarget = value => change('temperature_setpoint',clamp(Math.round(value/step)*step));
 byId('power').onclick = () => change('enabled',!state.enabled);
-byId('minus').onclick = () => setTarget(state.temperature_setpoint-step);
-byId('plus').onclick = () => setTarget(state.temperature_setpoint+step);
+byId('minus').onclick = () => setTarget(displayedTarget()-step);
+byId('plus').onclick = () => setTarget(displayedTarget()+step);
 gauge.onkeydown = event => {
   if (gauge.getAttribute('aria-disabled') === 'true') return;
-  const value = state.temperature_setpoint;
+  const value = displayedTarget();
   const next = {ArrowDown:value-step,ArrowLeft:value-step,ArrowUp:value+step,ArrowRight:value+step,Home:minimum,End:maximum}[event.key];
   if (next !== undefined) {event.preventDefault();setTarget(next)}
 };
